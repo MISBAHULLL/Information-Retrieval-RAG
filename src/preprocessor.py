@@ -152,7 +152,7 @@ class TextPreprocessor:
             os.makedirs(os.path.dirname(save_path), exist_ok=True)
             with open(save_path, 'wb') as f:
                 pickle.dump(processed_articles, f)
-            logger.info(f"✅ Successfully processed {successful}/{len(df)} articles. Saved to {save_path}")
+            logger.info(f"Successfully processed {successful}/{len(df)} articles. Saved to {save_path}")
         except Exception as e:
             logger.error(f"Error saving processed data: {e}")
 
@@ -198,7 +198,7 @@ class TextPreprocessor:
             os.makedirs(os.path.dirname(save_path), exist_ok=True)
             with open(save_path, 'wb') as f:
                 pickle.dump(sample_articles, f)
-            logger.info("✅ Sample data created successfully")
+            logger.info("Sample data created successfully")
         except Exception as e:
             logger.error(f"Error saving sample data: {e}")
 

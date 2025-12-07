@@ -1,6 +1,8 @@
 import numpy as np
 from typing import List, Dict, Any
 import logging
+import faiss
+
 
 logger = logging.getLogger(__name__)
 
@@ -44,4 +46,6 @@ class DocumentRetriever:
 
         except Exception as e:
             logger.error(f"Error during retrieval: {e}")
+            import traceback
+            traceback.print_exc()
             return []

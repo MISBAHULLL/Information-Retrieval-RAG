@@ -17,7 +17,7 @@ class RAGPipeline:
 
     def _show_loading_spinner(self, message: str, stop_event: threading.Event):
         """Show animated spinner during long operations"""
-        spinner_chars = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏']
+        spinner_chars = ['|', '/', '-', '\\']
         i = 0
 
         while not stop_event.is_set():
@@ -39,7 +39,7 @@ class RAGPipeline:
         # Start spinner
         spinner_thread = threading.Thread(
             target=self._show_loading_spinner,
-            args=("🔍 Searching documents", stop_event)
+            args=("Searching documents", stop_event)
         )
         spinner_thread.start()
 
@@ -61,7 +61,7 @@ class RAGPipeline:
         spinner_thread.join()
 
         if retrieval_thread.is_alive():
-            print(f"\r⚠️  Retrieval timeout after {timeout}s, using partial results")
+            print(f"\r[WARNING] Retrieval timeout after {timeout}s, using partial results")
             return result[:1] if result else []  # Return at least something
 
         return result
@@ -74,7 +74,7 @@ class RAGPipeline:
         # Start spinner
         spinner_thread = threading.Thread(
             target=self._show_loading_spinner,
-            args=("🤖 Generating answer", stop_event)
+            args=("Generating answer", stop_event)
         )
         spinner_thread.start()
 
@@ -107,7 +107,7 @@ class RAGPipeline:
         spinner_thread.join()
 
         if not generation_done.is_set():
-            print(f"\r⚠️  Generation timeout after {timeout}s")
+            print(f"\r[WARNING] Generation timeout after {timeout}s")
             generation_thread.join(timeout=5)  # Give it a moment to clean up
 
             # Force cleanup
@@ -187,7 +187,7 @@ class RAGPipeline:
         status = "success"
 
         try:
-            print(f"\n📝 Question: {question}")
+            print(f"\nQuestion: {question}")
 
             # Step 1: Retrieve documents with timeout
             retrieved_docs = self._safe_retrieve(question, k=k, timeout=30)
@@ -203,14 +203,14 @@ class RAGPipeline:
                     "status": "no_documents_found"
                 }
 
-            print(f"📚 Found {len(retrieved_docs)} relevant documents")
+            print(f"Found {len(retrieved_docs)} relevant documents")
 
             # Step 2: Generate answer with timeout
             answer = self._safe_generate(question, retrieved_docs, timeout=60)
 
             elapsed = time.time() - start_time
 
-            print(f"\n✅ Answer generated in {elapsed:.1f}s")
+            print(f"\n[OK] Answer generated in {elapsed:.1f}s")
 
             return {
                 "question": question,

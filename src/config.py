@@ -8,11 +8,12 @@ class Config:
 
     # Model settings
     EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-    LLM_MODEL = "google/flan-t5-small"
+    LLM_MODEL = "models/flan-t5-small"
+
 
     # Processing settings
-    MAX_DOCUMENTS = 1000  # Kita kurangi agar lebih cepat
-    CHUNK_SIZE = 500
+    MAX_DOCUMENTS = 300  # Kita kurangi agar lebih cepat
+    CHUNK_SIZE = 100
 
     # Retrieval settings
     TOP_K = 3

@@ -58,8 +58,8 @@ class FAISSIndexer:
             with open(os.path.join(save_dir, 'documents.pkl'), 'wb') as f:
                 pickle.dump(documents, f)
 
-            logger.info(f"✅ Index built successfully with {len(documents)} documents")
-            logger.info(f"✅ Index saved to {save_dir}")
+            logger.info(f"Index built successfully with {len(documents)} documents")
+            logger.info(f"Index saved to {save_dir}")
 
         except Exception as e:
             logger.error(f"Error building index: {e}")
@@ -80,7 +80,7 @@ class FAISSIndexer:
             with open(documents_path, 'rb') as f:
                 self.documents = pickle.load(f)
 
-            logger.info(f"✅ Index loaded successfully with {len(self.documents)} documents")
+            logger.info(f"Index loaded successfully with {len(self.documents)} documents")
             return True
 
         except Exception as e:

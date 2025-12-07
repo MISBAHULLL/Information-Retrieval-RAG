@@ -14,7 +14,7 @@ class SentenceTransformerEmbedder:
         try:
             self.model = SentenceTransformer(model_name)
             self.model.to(self.device)
-            logger.info("✅ SentenceTransformer loaded successfully")
+            logger.info("SentenceTransformer loaded successfully")
         except Exception as e:
             logger.error(f"Error loading model: {e}")
             raise
