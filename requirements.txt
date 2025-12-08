@@ -12,3 +12,5 @@ accelerate==0.24.1
 einops==0.7.0
 huggingface-hub==0.19.4
 tokenizers==0.15.0
+
+

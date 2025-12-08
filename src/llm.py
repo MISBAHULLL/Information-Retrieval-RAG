@@ -68,12 +68,13 @@ class FlanT5SmallLLM:
             with torch.no_grad():
                 outputs = self.model.generate(
                     inputs.input_ids,
-                    max_length=150,
-                    num_beams=3,
+                    max_length=200,
+                    min_length=10,
+                    num_beams=4,
                     early_stopping=True,
-                    temperature=0.7,
                     do_sample=False,
-                    no_repeat_ngram_size=2
+                    no_repeat_ngram_size=3,
+                    length_penalty=1.0
                 )
 
             answer = self.tokenizer.decode(outputs[0], skip_special_tokens=True)
@@ -84,24 +85,41 @@ class FlanT5SmallLLM:
             return self._generate_fallback_answer(context)
 
     def _build_flan_t5_prompt(self, question: str, context: List[Dict[str, Any]]) -> str:
-        context_text = " ".join([
-            doc['document']['original_content']
-            for doc in context[:2]
-        ])
-        if len(context_text) > 500:
-            context_text = context_text[:500] + "..."
+        # Get top 2 most relevant documents
+        context_parts = []
+        for i, doc in enumerate(context[:2], 1):
+            content = doc['document']['original_content']
+            context_parts.append(f"[{i}] {content}")
+        
+        context_text = "\n".join(context_parts)
+        if len(context_text) > 600:
+            context_text = context_text[:600] + "..."
 
         return (
-            "Based on the following context, answer the question.\n\n"
-            f"Context: {context_text}\n\n"
+            "Answer the question based only on the given context. "
+            "Provide a complete and specific answer.\n\n"
+            f"Context:\n{context_text}\n\n"
             f"Question: {question}\n\n"
-            "Answer: "
+            "Answer:"
         )
 
     def _clean_flan_t5_answer(self, answer: str) -> str:
-        answer = ' '.join(answer.split())
+        answer = ' '.join(answer.split()).strip()
+        
+        # Remove common hallucination patterns
+        if answer in ['A)', 'B)', 'C)', 'D)', 'A', 'B', 'C', 'D']:
+            return "The information is not clearly stated in the available documents."
+        
+        # Remove leading letters like "A) "
+        if len(answer) > 2 and answer[0].isalpha() and answer[1] == ')':
+            answer = answer[2:].strip()
+        
+        if not answer or len(answer) < 5:
+            return "The information is not clearly stated in the available documents."
+        
         if answer and answer[-1] not in ['.', '!', '?']:
             answer += '.'
+        
         return answer[0].upper() + answer[1:] if answer else answer
 
     def _generate_fallback_answer(self, context: List[Dict[str, Any]]) -> str:
