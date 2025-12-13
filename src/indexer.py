@@ -5,6 +5,8 @@ from typing import List, Dict, Any
 import os
 import logging
 from tqdm import tqdm
+from rank_bm25 import BM25Okapi
+from nltk.tokenize import word_tokenize
 
 logger = logging.getLogger(__name__)
 
@@ -16,6 +18,8 @@ class FAISSIndexer:
             self.embedder = SentenceTransformerEmbedder(model_name)
             self.index = None
             self.documents = []
+            self.bm25 = None
+            self.tokenized_corpus = []
             logger.info(f"Initialized FAISS indexer with model: {model_name}")
         except Exception as e:
             logger.error(f"Error initializing embedder: {e}")
@@ -51,15 +55,37 @@ class FAISSIndexer:
 
             self.documents = documents
 
+            # Build BM25 index
+            logger.info("Building BM25 index...")
+            self.tokenized_corpus = []
+            for doc in documents:
+                text = doc.get('processed_content', '')
+                try:
+                    tokens = word_tokenize(text.lower())
+                    tokens = [t for t in tokens if len(t) > 1]
+                except:
+                    tokens = text.lower().split()
+                self.tokenized_corpus.append(tokens)
+            
+            self.bm25 = BM25Okapi(self.tokenized_corpus)
+            logger.info(f"BM25 index built with {len(self.tokenized_corpus)} documents")
+
             # Save index and documents
             os.makedirs(save_dir, exist_ok=True)
             faiss.write_index(self.index, os.path.join(save_dir, 'index.faiss'))
 
             with open(os.path.join(save_dir, 'documents.pkl'), 'wb') as f:
                 pickle.dump(documents, f)
+            
+            # Save BM25 data
+            with open(os.path.join(save_dir, 'bm25_data.pkl'), 'wb') as f:
+                pickle.dump({
+                    'bm25': self.bm25,
+                    'tokenized_corpus': self.tokenized_corpus
+                }, f)
 
             logger.info(f"Index built successfully with {len(documents)} documents")
-            logger.info(f"Index saved to {save_dir}")
+            logger.info(f"FAISS + BM25 index saved to {save_dir}")
 
         except Exception as e:
             logger.error(f"Error building index: {e}")
@@ -79,6 +105,19 @@ class FAISSIndexer:
 
             with open(documents_path, 'rb') as f:
                 self.documents = pickle.load(f)
+            
+            # Load BM25 data if exists
+            bm25_path = os.path.join(save_dir, 'bm25_data.pkl')
+            if os.path.exists(bm25_path):
+                with open(bm25_path, 'rb') as f:
+                    bm25_data = pickle.load(f)
+                    self.bm25 = bm25_data['bm25']
+                    self.tokenized_corpus = bm25_data['tokenized_corpus']
+                logger.info(f"BM25 index loaded successfully")
+            else:
+                logger.warning("BM25 index not found, hybrid search will rebuild it")
+                self.bm25 = None
+                self.tokenized_corpus = []
 
             logger.info(f"Index loaded successfully with {len(self.documents)} documents")
             return True

@@ -13,7 +13,7 @@ from src.indexer import FAISSIndexer
 
 config = Config()
 
-print("Rebuilding FAISS Index")
+print("Rebuilding FAISS + BM25 Index")
 print("=" * 50)
 
 # Load articles

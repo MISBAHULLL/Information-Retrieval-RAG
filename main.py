@@ -21,6 +21,7 @@ from src.config import Config
 from src.preprocessor import TextPreprocessor
 from src.indexer import FAISSIndexer
 from src.retriever import DocumentRetriever
+from src.hybrid_retriever import HybridRetriever
 from src.llm import FlanT5SmallLLM
 from src.rag_pipeline import RAGPipeline
 
@@ -41,6 +42,7 @@ def print_banner():
     print("=" * 50)
     print(f"Embedding: {config.EMBEDDING_MODEL}")
     print(f"Generator: {config.LLM_MODEL}")
+    print(f"Hybrid Search: {'Enabled (FAISS + BM25)' if config.USE_HYBRID_SEARCH else 'Disabled (FAISS only)'}")
     print(f"Started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print()
 
@@ -90,7 +92,22 @@ def initialize_system():
 
     # 3. Initialize RAG Pipeline
     print("\n[3/3] Loading language models...")
-    retriever = DocumentRetriever(indexer)
+    
+    # Choose retriever based on config
+    if config.USE_HYBRID_SEARCH:
+        print("   Using Hybrid Retriever (FAISS + BM25)...")
+        retriever = HybridRetriever(
+            indexer=indexer,
+            bm25_index=indexer.bm25,
+            tokenized_corpus=indexer.tokenized_corpus,
+            bm25_weight=config.BM25_WEIGHT,
+            faiss_weight=config.FAISS_WEIGHT,
+            rrf_k=config.RRF_K
+        )
+    else:
+        print("   Using Standard Retriever (FAISS only)...")
+        retriever = DocumentRetriever(indexer)
+    
     llm = FlanT5SmallLLM(config.LLM_MODEL)
     rag_pipeline = RAGPipeline(retriever, llm)
 
